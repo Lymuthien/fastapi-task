@@ -1,0 +1,22 @@
+repos:
+  - repo: local
+    hooks:
+      - id: isort
+        name: Sort imports with isort
+        entry: .venv/Scripts/python.exe -m isort
+        language: system
+        types: [python]
+
+      - id: flake8
+        name: Lint with flake8
+        entry: .venv/Scripts/python.exe -m flake8
+        language: system
+        types: [python]
+
+      - id: mypy
+        name: Validate types with mypy
+        entry: .venv/Scripts/python.exe -m mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+        args: [transaction_api_service]
