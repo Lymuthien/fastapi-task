@@ -2,8 +2,8 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy.ext.asyncio.engine import create_async_engine
 from sqlalchemy.engine import Connection
+from sqlalchemy.ext.asyncio.engine import create_async_engine
 
 from transaction_api_service.db.models import Base
 from transaction_api_service.settings import settings
