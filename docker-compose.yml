@@ -1,0 +1,96 @@
+name: transaction-api-service
+
+x-app: &app
+  image: transaction-api-service:${APP_IMAGE_TAG:-dev}
+  build:
+    context: .
+    args:
+      INSTALL_DEV: "true"
+  env_file:
+    - path: .env
+  environment:
+    TRANSACTION_API_SERVICE_RELOAD: "true"
+    TRANSACTION_API_SERVICE_DB_HOST: db
+    TRANSACTION_API_SERVICE_DB_PORT: "5432"
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/1
+  restart: unless-stopped
+  init: true
+  volumes:
+    - .:/app/src
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${TRANSACTION_API_SERVICE_DB_BASE:-transaction_api_service}
+      POSTGRES_USER: ${TRANSACTION_API_SERVICE_DB_USER:-transaction_api_service}
+      POSTGRES_PASSWORD: ${TRANSACTION_API_SERVICE_DB_PASS:-transaction_api_service}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  redis:
+    image: redis:8.4.0
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrator:
+    <<: *app
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: ["python", "-m", "transaction_api_service"]
+    ports:
+      - "${HTTP_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "transaction_api_service.tasks.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=${CELERY_WORKER_CONCURRENCY:-2}"]
+    stop_grace_period: 90s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:
+  redis_data:
