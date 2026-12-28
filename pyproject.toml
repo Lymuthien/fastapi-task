@@ -16,6 +16,7 @@ dependencies = [
     "asyncpg>=0.31.0,<1",
     "redis[hiredis]>=6,<7",
     "aiosqlite>=0.20.0,<0.21.0",
+    "celery[redis]>=5.7.0,<6.0.0",
 ]
 
 [tool.poetry]
