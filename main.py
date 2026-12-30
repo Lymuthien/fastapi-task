@@ -7,7 +7,7 @@ from sqlalchemy import select, update, insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from fastapi import status
 
-from db_models import *
+from transaction_api_service.db.models import Base, Transaction, User, UserBalance
 from exceptions import UserAlreadyExistsException, UserNotExistsException, UserAlreadyBlockedException, \
     UserAlreadyActiveException, BadRequestDataException, NegativeBalanceException, TransactionNotExistsException, \
     TransactionDoesNotBelongToUserException, UpdateTransactionForBlockedUserException, \

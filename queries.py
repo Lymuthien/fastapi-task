@@ -3,7 +3,7 @@ from datetime import  date
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db_models import User, Transaction
+from transaction_api_service.db.models import Transaction, User
 from python_models import CurrencyEnum
 
 EXCHANGE_RATES_TO_USD = {
